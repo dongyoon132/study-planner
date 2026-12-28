@@ -15,7 +15,7 @@
   /* ============================================================
      1) 상수 & 날짜 유틸
      ============================================================ */
-  var STORAGE_KEY = 'studyplan.v1';
+  var STORAGE_KEY = 'studyplan.v2';
   var ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]; // 0 = 월요일 ... 6 = 일요일
   var WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
   var UNITS = ['쪽', '강', '문제', '시간'];
@@ -484,7 +484,7 @@
       tasks: [],
       plans: [],
       timetable: [],
-      weeklyGoalHours: 14,
+      weeklyGoalHours: 0, // 0 = 아직 주간 목표를 설정하지 않은 빈 상태
       undo: null
     };
   }
@@ -506,7 +506,7 @@
     var st = makeEmptyState();
     st.theme = raw.theme === 'light' ? 'light' : 'dark';
     st.weeklyGoalHours = (isFinite(Number(raw.weeklyGoalHours)) && Number(raw.weeklyGoalHours) > 0)
-      ? Math.min(168, Number(raw.weeklyGoalHours)) : st.weeklyGoalHours;
+      ? Math.min(168, Number(raw.weeklyGoalHours)) : 0;
 
     st.subjects = mustArr(raw.subjects, '과목')
       .filter(function (s) { return s && typeof s.name === 'string' && s.name.trim(); })
@@ -623,109 +623,6 @@
     }
   }
 
-  // 첫 방문 샘플 데이터 (오늘 날짜 기준으로 생성)
-  function buildSampleState(today) {
-    today = today || todayStr();
-    var st = makeEmptyState();
-    st.theme = 'dark';
-    st.weeklyGoalHours = 22;
-
-    var exam = { id: 'sample-goal-exam', name: '기말고사', date: addDays(today, 14) };
-    var vacation = { id: 'sample-goal-vac', name: '겨울방학 시작', date: addDays(today, 4) };
-    st.goals = [exam, vacation];
-    st.activeGoalId = exam.id;
-
-    var stamp = new Date().toISOString();
-    var tasks = [];
-
-    // 1) 수학 플랜 (5일 전 시작 ~ 6일 후 목표, 1~96쪽, 월~토)
-    var mathPlan = {
-      id: 'sample-plan-math', subject: '수학', title: '쎈 수학 상',
-      startAmount: 1, endAmount: 96, unit: '쪽', perUnitMin: 3,
-      startDate: addDays(today, -5), endDate: addDays(today, 6),
-      studyDays: [0, 1, 2, 3, 4, 5], excludeDates: [],
-      totalUnits: 96, createdAt: stamp
-    };
-    var mathGen = generatePlan(mathPlan);
-    var mathTasks = mathGen.ok ? mathGen.tasks.map(function (x) {
-      return {
-        id: uid(), subject: '수학', title: mathPlan.title,
-        amountLabel: x.amountLabel, amount: x.amount, unit: '쪽',
-        estMin: x.estMin, date: x.date, done: false, doneDate: null,
-        planId: mathPlan.id, createdAt: stamp
-      };
-    }) : [];
-    // 지난 수학 항목 중 마지막 2개는 일부러 미완료 → '밀린 공부' 체험용
-    var pastMath = mathTasks.filter(function (t) { return t.date < today; });
-    var leaveUndone = pastMath.slice(-2).map(function (t) { return t.id; });
-    mathTasks.forEach(function (t) {
-      if (t.date < today && leaveUndone.indexOf(t.id) < 0) {
-        t.done = true;
-        t.doneDate = t.date;
-      }
-    });
-    tasks = tasks.concat(mathTasks);
-
-    // 2) 영어 플랜 (오늘 ~ 10일 후, 1~24강, 월~금)
-    var engPlan = {
-      id: 'sample-plan-eng', subject: '영어', title: '고등 영문법 3800제',
-      startAmount: 1, endAmount: 24, unit: '강', perUnitMin: 25,
-      startDate: today, endDate: addDays(today, 10),
-      studyDays: [0, 1, 2, 3, 4], excludeDates: [],
-      totalUnits: 24, createdAt: stamp
-    };
-    var engGen = generatePlan(engPlan);
-    var engTasks = engGen.ok ? engGen.tasks.map(function (x) {
-      return {
-        id: uid(), subject: '영어', title: engPlan.title,
-        amountLabel: x.amountLabel, amount: x.amount, unit: '강',
-        estMin: x.estMin, date: x.date, done: false, doneDate: null,
-        planId: engPlan.id, createdAt: stamp
-      };
-    }) : [];
-    tasks = tasks.concat(engTasks);
-
-    // 3) 매일 영단어 (5일 전 ~ 3일 후, 지난 날은 완료 → 연속 공부일 체험용)
-    for (var i = -5; i <= 3; i++) {
-      var d = addDays(today, i);
-      tasks.push({
-        id: uid(), subject: '영어', title: '영단어 50개 암기',
-        amountLabel: '50개', amount: 50, unit: '개', estMin: 20,
-        date: d, done: i < 0, doneDate: i < 0 ? d : null,
-        planId: null, createdAt: stamp
-      });
-    }
-
-    // 4) 오늘 직접 추가한 항목 + 내일 예정 항목
-    tasks.push({
-      id: uid(), subject: '국어', title: '비문학 3지문 풀기',
-      amountLabel: '3지문', amount: 3, unit: '지문', estMin: 35,
-      date: today, done: false, doneDate: null, planId: null, createdAt: stamp
-    });
-    tasks.push({
-      id: uid(), subject: '과학', title: '화학Ⅰ 개념 정리',
-      amountLabel: '2단원', amount: null, unit: null, estMin: 40,
-      date: addDays(today, 1), done: false, doneDate: null, planId: null, createdAt: stamp
-    });
-
-    st.plans = [mathPlan, engPlan];
-    st.tasks = tasks;
-
-    // 5) 주간 시간표 샘플
-    var tt = [];
-    var d2;
-    for (d2 = 0; d2 < 5; d2++) tt.push({ id: uid(), day: d2, start: '08:30', end: '15:30', title: '학교', type: 'fixed', subject: '' });
-    [0, 2, 4].forEach(function (dd) { tt.push({ id: uid(), day: dd, start: '18:00', end: '21:00', title: '학원 (수학)', type: 'fixed', subject: '' }); });
-    for (d2 = 0; d2 < 5; d2++) tt.push({ id: uid(), day: d2, start: '16:00', end: '17:30', title: '수학 문제 풀이', type: 'study', subject: '수학' });
-    for (d2 = 0; d2 < 5; d2++) tt.push({ id: uid(), day: d2, start: '21:30', end: '22:30', title: '영어 단어·문법', type: 'study', subject: '영어' });
-    [1, 3].forEach(function (dd) { tt.push({ id: uid(), day: dd, start: '18:00', end: '20:00', title: '국어 비문학', type: 'study', subject: '국어' }); });
-    tt.push({ id: uid(), day: 5, start: '10:00', end: '12:00', title: '수학 주간 복습', type: 'study', subject: '수학' });
-    tt.push({ id: uid(), day: 6, start: '14:00', end: '16:00', title: '영어 지문 분석', type: 'study', subject: '영어' });
-    st.timetable = tt;
-
-    return st;
-  }
-
   /* ============================================================
      3) 브라우저 앱 (document 가 있을 때만 실행)
      ============================================================ */
@@ -783,7 +680,8 @@
         try { localStorage.setItem(STORAGE_KEY + '.corrupt', raw); } catch (e2) {}
       }
     }
-    state = buildSampleState(todayStr());
+    // 첫 방문(또는 이전 저장 데이터가 없는 경우)은 깔끔한 빈 상태로 시작합니다.
+    state = makeEmptyState();
     saveState();
   }
 
@@ -861,7 +759,7 @@
       html += '<div class="goal-banner empty">'
         + '<div class="goal-main">'
         + '<div class="goal-label">🎯 목표 D-DAY</div>'
-        + '<div class="goal-name">목표를 추가해 보세요</div>'
+        + '<div class="goal-name">목표 D-Day를 추가해 보세요</div>'
         + '<div class="goal-date">시험이나 방학 날짜를 넣으면 D-Day를 알려 드려요.</div>'
         + '</div>'
         + '<div class="goal-side"><button type="button" class="btn primary" data-action="add-goal">+ 목표 추가</button></div>'
@@ -997,7 +895,7 @@
     if (list) {
       var sorted = todayTasks.slice().sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
       if (!sorted.length) {
-        list.innerHTML = '<li class="empty-state">오늘 예정된 공부가 없어요.<br>위에서 직접 추가하거나 <b>자동 분배기</b>로 플랜을 만들어 보세요.</li>';
+        list.innerHTML = '<li class="empty-state">아직 등록된 공부가 없어요.<br>위에서 추가하거나 <b>자동 분배기</b>로 일정을 만들어 보세요.</li>';
       } else {
         list.innerHTML = sorted.map(taskRowHtml).join('');
       }
@@ -1090,12 +988,15 @@
           + '<span class="tt-mini-val">' + (d.studyMin ? h + 'h' : '-') + '</span></div>';
       }).join('');
       var goalHours = Math.round(s.goalMin / 60 * 10) / 10;
+      var goalValue = Number(state.weeklyGoalHours) > 0 ? String(state.weeklyGoalHours) : '';
       sumEl.innerHTML = '<div class="tt-sum-top">'
         + '<div><h2>주간 공부 시간</h2><p class="muted">공부 블록 <b>' + formatMinutes(s.totalStudyMin) + '</b> · 고정 일정 ' + formatMinutes(s.totalFixedMin) + '</p></div>'
-        + '<label class="goal-hours-field"><span>주간 목표 시간</span><input id="ttGoalHours" type="number" min="1" max="100" step="1" value="' + esc(String(state.weeklyGoalHours)) + '" aria-label="주간 목표 시간(시간)"><span>시간</span></label>'
+        + '<label class="goal-hours-field"><span>주간 목표 시간</span><input id="ttGoalHours" type="number" min="1" max="100" step="1" value="' + esc(goalValue) + '" placeholder="예: 14" aria-label="주간 목표 시간(시간)"><span>시간</span></label>'
         + '</div>'
         + '<div class="progress-row"><div class="progress"><div class="progress-fill" style="width:' + s.percent + '%"></div></div><span class="progress-pct">' + s.percent + '%</span></div>'
-        + '<p class="muted small">주간 목표 ' + goalHours + '시간 중 ' + formatHours(s.totalStudyMin) + ' 예정</p>'
+        + (s.goalMin > 0
+          ? '<p class="muted small">주간 목표 ' + goalHours + '시간 중 ' + formatHours(s.totalStudyMin) + ' 예정</p>'
+          : '<p class="muted small">주간 목표를 설정해 보세요. 목표 시간을 입력하면 달성률을 계산해 드려요.</p>')
         + '<div class="tt-mini-chart">' + bars + '</div>';
     }
 
@@ -1118,7 +1019,7 @@
             + '<button type="button" class="icon-btn" data-action="edit-tt" data-id="' + esc(e.id) + '" aria-label="' + esc(e.title) + ' 수정" title="수정">✏️</button>'
             + '<button type="button" class="icon-btn" data-action="delete-tt" data-id="' + esc(e.id) + '" aria-label="' + esc(e.title) + ' 삭제" title="삭제">🗑</button>'
             + '</div></div>';
-        }).join('') : '<div class="tt-empty">비어 있음</div>';
+        }).join('') : '<div class="tt-empty">아직 일정이 없어요</div>';
 
         return '<div class="tt-col' + (day === ui.ttDay ? ' is-active' : '') + '" data-day="' + day + '">'
           + '<div class="tt-col-head"><div class="tt-day-name">' + label + '요일' + (day === todayIdx ? ' <span class="today-dot">오늘</span>' : '') + '</div>'
@@ -1248,7 +1149,7 @@
     openModal({
       title: isEdit ? '🎯 목표 수정' : '🎯 목표 추가',
       bodyHtml: '<form id="goalForm" class="modal-form">'
-        + '<label class="field"><span>목표 이름</span><input id="goalName" type="text" maxlength="30" placeholder="예: 기말고사, 겨울방학 시작" value="' + (isEdit ? esc(goal.name) : '') + '" autocomplete="off"></label>'
+        + '<label class="field"><span>목표 이름</span><input id="goalName" type="text" maxlength="30" placeholder="예: 시험, 방학 시작" value="' + (isEdit ? esc(goal.name) : '') + '" autocomplete="off"></label>'
         + '<label class="field"><span>날짜</span><input id="goalDate" type="date" value="' + (isEdit ? goal.date : addDays(todayStr(), 14)) + '"></label>'
         + '</form>',
       actions: [
@@ -1439,7 +1340,7 @@
     openModal({
       title: '✏️ 플랜 수정',
       bodyHtml: '<div class="modal-form">'
-        + '<label class="field"><span>교재 · 인강 이름</span><input id="editPlanTitle" type="text" maxlength="60" value="' + esc(p.title) + '" autocomplete="off"></label>'
+        + '<label class="field"><span>교재 · 인강 이름</span><input id="editPlanTitle" type="text" maxlength="60" placeholder="예: 수학 문제집" value="' + esc(p.title) + '" autocomplete="off"></label>'
         + '<label class="field"><span>목표일</span><input id="editPlanEnd" type="date" value="' + p.endDate + '"></label>'
         + '<p class="muted small">목표일을 바꾼 뒤 <b>남은 항목 재분배</b>를 누르면 남은 분량이 새 목표일까지 다시 배치돼요.</p>'
         + '</div>',
@@ -1778,25 +1679,11 @@
   function openResetModal() {
     openModal({
       title: '🧹 전체 데이터 초기화',
-      bodyHtml: '<p>저장된 공부 계획을 모두 지우거나 샘플 데이터로 되돌릴 수 있어요.</p>'
-        + '<p class="muted">이 작업은 되돌릴 수 없어요. 필요하면 먼저 <b>JSON 백업 내보내기</b>로 백업해 두세요.</p>',
+      bodyHtml: '<p>저장된 공부 계획을 모두 비울까요?</p>'
+        + '<p class="muted">목표·오늘 할 공부·플랜·시간표·기록이 모두 지워지고 빈 상태로 돌아가요. 이 작업은 되돌릴 수 없으니 필요하면 먼저 <b>JSON 백업 내보내기</b>로 백업해 두세요.</p>',
       actions: [
         { label: '취소', kind: 'ghost', onClick: closeModal },
-        { label: '샘플 데이터로 되돌리기', kind: 'ghost', onClick: function () {
-          var th = state.theme;
-          state = buildSampleState(todayStr());
-          state.theme = th;
-          saveState();
-          closeModal();
-          ui.gen.preview = null;
-          ui.gen.excludeDates = [];
-          renderExcludeChips();
-          renderPlanPreview();
-          populateSubjectSelects();
-          renderAll();
-          showToast('샘플 데이터로 되돌렸어요.');
-        } },
-        { label: '완전히 비우기', kind: 'danger', onClick: function () {
+        { label: '전체 데이터 비우기', kind: 'danger', onClick: function () {
           var th = state.theme;
           state = makeEmptyState();
           state.theme = th;
@@ -1807,8 +1694,9 @@
           renderExcludeChips();
           renderPlanPreview();
           populateSubjectSelects();
+          buildPrintSheet();
           renderAll();
-          showToast('모든 데이터를 초기화했어요.');
+          showToast('모든 데이터를 비웠어요.');
         } }
       ]
     });
@@ -1973,12 +1861,19 @@
 
     document.addEventListener('change', function (ev) {
       if (ev.target && ev.target.id === 'ttGoalHours') {
-        var v = Number(ev.target.value);
-        if (isFinite(v) && v > 0) {
-          state.weeklyGoalHours = Math.min(168, Math.max(1, Math.round(v)));
-          saveState();
-          renderTimetable();
+        var rawGoal = String(ev.target.value).trim();
+        var v = Number(rawGoal);
+        if (rawGoal === '' || !isFinite(v) || v <= 0) {
+          if (state.weeklyGoalHours !== 0) {
+            state.weeklyGoalHours = 0;
+            saveState();
+            renderTimetable();
+          }
+          return;
         }
+        state.weeklyGoalHours = Math.min(168, Math.max(1, Math.round(v)));
+        saveState();
+        renderTimetable();
       }
     });
   }
@@ -2045,8 +1940,7 @@
     publicState: publicState,
     normalizeState: normalizeState,
     serializeState: serializeState,
-    parseBackupText: parseBackupText,
-    buildSampleState: buildSampleState
+    parseBackupText: parseBackupText
   };
 
   if (typeof document !== 'undefined') {
