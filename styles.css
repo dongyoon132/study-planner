@@ -1247,7 +1247,10 @@ select {
 }
 
 @media (max-width: 860px) {
-  .tt-day-tabs { display: flex; }
+  .card-head { flex-wrap: wrap; }
+  .card-head h2 { white-space: nowrap; }
+  .tt-day-tabs { display: flex; width: 100%; justify-content: space-between; }
+  .tt-day-tab { flex: 1 1 0; width: auto; height: 38px; }
   .tt-grid { grid-template-columns: 1fr; }
   .tt-col { display: none; }
   .tt-col.is-active { display: flex; }
@@ -1327,9 +1330,14 @@ select {
   .app-footer { font-size: 11.5px; }
 }
 
+@media (max-width: 520px) {
+  .tagline { display: none; }
+  .brand { gap: 9px; }
+  .creator-badge { margin-left: 0; }
+}
+
 @media (max-width: 380px) {
   .brand-text h1 { font-size: 18px; }
-  .tagline { display: none; }
   .stat-cards { grid-template-columns: 1fr 1fr; }
   .form-grid { grid-template-columns: 1fr; }
   .summary-card { grid-column: 1 / -1; }
