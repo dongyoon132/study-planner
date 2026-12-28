@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     StudyPlan — 고등학생 공부 계획 플래너
+     제작자: 10802김동윤
+     구성: index.html / styles.css / script.js (순수 정적 웹앱)
+     ============================================================ -->
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyPlan — 고등학생 공부 계획 플래너 | 10802김동윤</title>
+  <meta name="author" content="10802김동윤">
+  <meta name="description" content="고등학생을 위한 공부 계획 플래너 — 오늘의 공부 체크리스트, 자동 진도 분배기, 주간 시간표, 달성률 통계. 제작 10802김동윤">
+  <meta name="theme-color" content="#0f1220">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="StudyPlan — 고등학생 공부 계획 플래너 (10802김동윤)">
+  <meta property="og:description" content="오늘의 공부 체크리스트 · 자동 진도 분배기 · 주간 시간표 · 달성률 통계를 한 곳에서. 제작 10802김동윤">
+  <meta property="og:url" content="https://dongyoon132.github.io/study-planner/">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">📚</div>
+        <div class="brand-text">
+          <h1>StudyPlan</h1>
+          <p class="tagline">고등학생 공부 계획 플래너</p>
+        </div>
+        <span class="creator-badge" title="제작자">10802김동윤</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="printBtn" class="btn ghost header-btn" title="이번 주 계획표를 A4로 인쇄">🖨️ <span class="hide-sm">인쇄용 계획표</span></button>
+        <button type="button" id="themeToggle" class="btn icon" aria-label="라이트 테마로 전환" title="테마 전환">☀️</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="주요 화면">
+      <button type="button" class="tab is-active" role="tab" id="tab-today" data-tab="today" aria-selected="true" aria-controls="view-today">✅ <span class="tab-long">오늘의 공부</span><span class="tab-short">오늘</span></button>
+      <button type="button" class="tab" role="tab" id="tab-planner" data-tab="planner" aria-selected="false" aria-controls="view-planner">🧮 <span class="tab-long">자동 분배기</span><span class="tab-short">분배기</span></button>
+      <button type="button" class="tab" role="tab" id="tab-timetable" data-tab="timetable" aria-selected="false" aria-controls="view-timetable">🗓️ <span class="tab-long">주간 시간표</span><span class="tab-short">시간표</span></button>
+      <button type="button" class="tab" role="tab" id="tab-stats" data-tab="stats" aria-selected="false" aria-controls="view-stats">📊 <span class="tab-long">기록·통계</span><span class="tab-short">통계</span></button>
+    </nav>
+
+    <main>
+      <!-- ================= 오늘의 공부 ================= -->
+      <section id="view-today" class="view is-active" role="tabpanel" aria-labelledby="tab-today">
+        <div id="goalBanner"></div>
+
+        <div class="dash-grid">
+          <div class="card progress-card" id="todayProgress"></div>
+          <div class="card streak-card" id="streakCard"></div>
+          <div class="card summary-card" id="todaySummary"></div>
+        </div>
+
+        <div id="overduePanel"></div>
+        <div id="undoBar"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>오늘 할 공부</h2>
+            <span id="todayDateLabel" class="muted"></span>
+          </div>
+          <form id="quickAddForm" class="quick-add" novalidate>
+            <label class="field"><span>과목</span><select id="qaSubject" aria-label="과목"></select></label>
+            <label class="field grow"><span>할 일 (교재·강의명)</span><input id="qaTitle" type="text" maxlength="60" placeholder="예: 수학 오답노트 정리" autocomplete="off"></label>
+            <label class="field"><span>분량 (선택)</span><input id="qaAmount" type="text" maxlength="20" placeholder="예: 12~15쪽" autocomplete="off"></label>
+            <label class="field narrow"><span>예상(분)</span><input id="qaMin" type="number" min="1" max="600" step="5" value="30" inputmode="numeric"></label>
+            <button type="submit" class="btn primary quick-add-btn">➕ 추가</button>
+          </form>
+          <ul id="todayList" class="task-list"></ul>
+        </div>
+      </section>
+
+      <!-- ================= 자동 분배기 ================= -->
+      <section id="view-planner" class="view" role="tabpanel" aria-labelledby="tab-planner">
+        <div class="card">
+          <div class="card-head">
+            <h2>🧮 자동 진도 분배기</h2>
+            <span class="muted">교재·인강 분량을 공부 가능한 날에 골고루 나눠 드려요</span>
+          </div>
+          <form id="planForm" class="form-grid" novalidate>
+            <label class="field">
+              <span>과목</span>
+              <select id="planSubject"></select>
+            </label>
+            <label class="field hidden" id="planSubjectCustomWrap">
+              <span>과목 직접 입력</span>
+              <input id="planSubjectCustom" type="text" maxlength="20" placeholder="예: 정보" autocomplete="off">
+            </label>
+            <label class="field wide">
+              <span>교재 · 인강 이름</span>
+              <input id="planTitle" type="text" maxlength="60" placeholder="예: 쎈 수학 상" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>시작 단원</span>
+              <input id="planStart" type="number" min="0" step="1" value="1" inputmode="numeric">
+            </label>
+            <label class="field">
+              <span>끝 단원</span>
+              <input id="planEnd" type="number" min="1" step="1" value="60" inputmode="numeric">
+            </label>
+            <label class="field">
+              <span>단위</span>
+              <select id="planUnit">
+                <option value="쪽">쪽</option>
+                <option value="강">강</option>
+                <option value="문제">문제</option>
+                <option value="시간">시간</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>1단위당 예상 시간(분)</span>
+              <input id="planPerMin" type="number" min="1" max="240" step="1" value="3" inputmode="numeric">
+            </label>
+            <label class="field">
+              <span>시작일</span>
+              <input id="planStartDate" type="date">
+            </label>
+            <label class="field">
+              <span>목표일</span>
+              <input id="planEndDate" type="date">
+            </label>
+            <div class="field wide">
+              <span>공부 가능 요일</span>
+              <div class="day-checks" id="planDays">
+                <label class="day-check"><input type="checkbox" value="0" checked><span>월</span></label>
+                <label class="day-check"><input type="checkbox" value="1" checked><span>화</span></label>
+                <label class="day-check"><input type="checkbox" value="2" checked><span>수</span></label>
+                <label class="day-check"><input type="checkbox" value="3" checked><span>목</span></label>
+                <label class="day-check"><input type="checkbox" value="4" checked><span>금</span></label>
+                <label class="day-check"><input type="checkbox" value="5" checked><span>토</span></label>
+                <label class="day-check"><input type="checkbox" value="6"><span>일</span></label>
+              </div>
+            </div>
+            <div class="field wide">
+              <span>쉬는 날 (특정 날짜 제외)</span>
+              <div class="inline-add">
+                <input id="planExcludeDate" type="date" aria-label="제외할 날짜">
+                <button type="button" class="btn small ghost" id="planExcludeAdd">제외 날짜 추가</button>
+              </div>
+              <div class="chip-list" id="planExcludeList"></div>
+            </div>
+            <div class="form-actions wide">
+              <button type="submit" class="btn primary">✨ 일정 미리보기</button>
+              <button type="button" class="btn ghost" id="planFormReset">입력 초기화</button>
+            </div>
+          </form>
+          <div id="planPreview"></div>
+        </div>
+        <div id="planList"></div>
+      </section>
+
+      <!-- ================= 주간 시간표 ================= -->
+      <section id="view-timetable" class="view" role="tabpanel" aria-labelledby="tab-timetable">
+        <div class="card tt-summary" id="ttSummary"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>일정 추가 · 수정</h2>
+            <span class="muted">학교·학원 같은 고정 일정과 공부 블록을 구분해서 넣어 보세요</span>
+          </div>
+          <form id="ttForm" class="form-grid" novalidate>
+            <label class="field">
+              <span>요일</span>
+              <select id="ttDay">
+                <option value="0">월요일</option>
+                <option value="1">화요일</option>
+                <option value="2">수요일</option>
+                <option value="3">목요일</option>
+                <option value="4">금요일</option>
+                <option value="5">토요일</option>
+                <option value="6">일요일</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>시작</span>
+              <input id="ttStart" type="time" value="16:00">
+            </label>
+            <label class="field">
+              <span>종료</span>
+              <input id="ttEnd" type="time" value="17:30">
+            </label>
+            <label class="field">
+              <span>구분</span>
+              <select id="ttType">
+                <option value="study">📖 공부 블록</option>
+                <option value="fixed">🏫 고정 일정</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>과목 (공부 블록)</span>
+              <select id="ttSubject"></select>
+            </label>
+            <label class="field wide">
+              <span>내용</span>
+              <input id="ttTitle" type="text" maxlength="40" placeholder="예: 학교, 학원 (수학), 수학 문제 풀이" autocomplete="off">
+            </label>
+            <div class="form-actions wide">
+              <button type="submit" class="btn primary" id="ttSubmitBtn">➕ 일정 추가</button>
+              <button type="button" class="btn ghost hidden" id="ttCancelEdit">수정 취소</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>주간 시간표</h2>
+            <div id="ttDayTabs" class="tt-day-tabs" role="tablist" aria-label="요일 선택"></div>
+          </div>
+          <div id="ttGrid" class="tt-grid"></div>
+        </div>
+      </section>
+
+      <!-- ================= 기록·통계 ================= -->
+      <section id="view-stats" class="view" role="tabpanel" aria-labelledby="tab-stats">
+        <div class="stat-cards" id="statCards"></div>
+
+        <div class="card">
+          <div class="card-head wrap">
+            <h2>📈 기간별 달성률</h2>
+            <div class="seg" id="rangeToggle" role="group" aria-label="통계 기간 선택">
+              <button type="button" class="seg-btn is-active" data-action="set-range" data-range="7">최근 7일</button>
+              <button type="button" class="seg-btn" data-action="set-range" data-range="14">최근 14일</button>
+              <button type="button" class="seg-btn" data-action="set-range" data-range="week">이번 주</button>
+            </div>
+          </div>
+          <div id="statsDaily"></div>
+          <div id="statsSubjects"></div>
+        </div>
+
+        <div class="card data-card">
+          <div class="card-head">
+            <h2>💾 데이터 관리</h2>
+            <span class="muted">모든 기록은 이 브라우저에만 저장돼요</span>
+          </div>
+          <div class="data-actions">
+            <button type="button" id="exportBtn" class="btn primary">⬇️ JSON 백업 내보내기</button>
+            <button type="button" id="importBtn" class="btn">⬆️ JSON 백업 가져오기</button>
+            <button type="button" id="resetBtn" class="btn ghost danger">🧹 전체 데이터 초기화</button>
+          </div>
+          <p class="muted small">기기를 바꾸거나 다른 브라우저에서 이어서 쓰려면 내보낸 JSON 파일을 새 기기에서 가져오면 돼요.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>StudyPlan · 고등학생 공부 계획 플래너</span>
+      <span class="dot">·</span>
+      <span>제작 <b>10802김동윤</b></span>
+      <span class="dot">·</span>
+      <span>데이터는 이 브라우저에만 저장됩니다</span>
+    </footer>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" aria-live="polite"></div>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
