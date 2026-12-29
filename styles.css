@@ -31,6 +31,9 @@
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
   --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.22);
   --ring-bg: #2a3358;
+  --sunset-bg: rgba(245, 165, 36, 0.13);
+  --sunset-border: rgba(245, 165, 36, 0.38);
+  --sunset-ink: #ffc66b;
 }
 
 [data-theme="light"] {
@@ -58,6 +61,9 @@
   --shadow: 0 12px 30px rgba(38, 52, 95, 0.10);
   --shadow-sm: 0 4px 12px rgba(38, 52, 95, 0.08);
   --ring-bg: #e1e6f4;
+  --sunset-bg: rgba(199, 122, 6, 0.10);
+  --sunset-border: rgba(199, 122, 6, 0.34);
+  --sunset-ink: #8a5600;
 }
 
 /* ---------- 기본 리셋 ---------- */
@@ -1239,6 +1245,158 @@ select {
 /* ---------- 인쇄용 시트 (화면에서는 숨김) ---------- */
 .print-sheet { display: none; }
 
+/* ---------- 운영 종료 안내 (2027-01-10까지 운영) ---------- */
+.sunset-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--sunset-bg);
+  border: 1px solid var(--sunset-border);
+  text-align: center;
+  font-size: 13px;
+}
+.sunset-banner-text {
+  color: var(--text-2);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.sunset-more {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--sunset-border);
+  background: transparent;
+  color: var(--sunset-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.sunset-more:hover { background: var(--sunset-bg); border-color: var(--sunset-ink); }
+.sunset-more:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+.sunset-overlay { z-index: 120; }
+.sunset-modal { width: min(480px, 100%); }
+.sunset-badge {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  font-size: 26px;
+  line-height: 1;
+  background: var(--sunset-bg);
+  border: 1px solid var(--sunset-border);
+}
+.sunset-modal .modal-head { margin-bottom: 8px; }
+.sunset-body { gap: 7px; }
+.sunset-body .sunset-date {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--sunset-bg);
+  border: 1px solid var(--sunset-border);
+  color: var(--sunset-ink);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sunset-tip {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.modal-body.sunset-body p.sunset-tip { color: var(--muted); }
+.sunset-body .sunset-tip strong { color: var(--text); }
+.sunset-actions { margin: 16px 0 0; }
+.sunset-actions .btn { flex: 1 1 auto; }
+
+.sunset-end {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  overflow-y: auto;
+  background:
+    radial-gradient(760px 420px at 50% -10%, var(--sunset-bg), transparent 68%),
+    var(--bg);
+}
+.sunset-end-card {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.sunset-end-icon {
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  font-size: 32px;
+  line-height: 1;
+  background: var(--sunset-bg);
+  border: 1px solid var(--sunset-border);
+}
+.sunset-end h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.sunset-end p { max-width: 440px; color: var(--text-2); font-size: 14.5px; line-height: 1.7; }
+.sunset-end p strong { color: var(--text); }
+.sunset-end .sunset-end-note {
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.sunset-end-creator {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.sunset-end-creator strong { color: var(--text); }
+
+body.is-sunset-closed .app,
+body.is-sunset-closed #modalRoot,
+body.is-sunset-closed #toastRoot,
+body.is-sunset-closed #importFile,
+body.is-sunset-closed #printSheet,
+body.is-sunset-closed #sunsetModal { display: none !important; }
+
+@media (max-width: 720px) {
+  .sunset-banner { padding: 8px 10px; font-size: 12.5px; gap: 4px 8px; }
+  .sunset-end h1 { font-size: 21px; }
+  .sunset-end p { font-size: 14px; }
+}
+
+@media (pointer: coarse) {
+  .sunset-more { min-height: 40px; padding: 6px 14px; }
+}
+
 /* ---------- 반응형 ---------- */
 @media (max-width: 960px) {
   .dash-grid { grid-template-columns: 1fr 1fr; }
@@ -1353,7 +1511,8 @@ select {
     font-size: 10.5pt;
   }
 
-  .app, #modalRoot, #toastRoot, #importFile { display: none !important; }
+  .app, #modalRoot, #toastRoot, #importFile,
+  .sunset-banner, .sunset-overlay, .sunset-end { display: none !important; }
 
   .print-sheet {
     display: block !important;

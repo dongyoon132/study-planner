@@ -1878,6 +1878,78 @@
     });
   }
 
+  /* ---------- 운영 종료 안내 (2027-01-10 23:59:59 KST까지 운영) ----------
+   *  첫 접속 시 안내 모달, 상단 슬림 배너, 기간 종료 후 자동 종료 화면 */
+  var SUNSET_AT = new Date('2027-01-11T00:00:00+09:00').getTime();
+  var NOTICE_DISMISSED_KEY = 'studyplan.noticeDismissed.20270110';
+
+  function isSunsetExpired(now) {
+    return (typeof now === 'number' ? now : Date.now()) >= SUNSET_AT;
+  }
+
+  function isNoticeDismissed() {
+    try { return localStorage.getItem(NOTICE_DISMISSED_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function markNoticeDismissed() {
+    try { localStorage.setItem(NOTICE_DISMISSED_KEY, '1'); } catch (e) {}
+  }
+
+  function openSunsetModal() {
+    var modal = $('#sunsetModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    var ok = $('#sunsetOkBtn');
+    if (ok) setTimeout(function () { ok.focus(); }, 0);
+  }
+
+  function closeSunsetModal(markDismissed) {
+    var modal = $('#sunsetModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+    if (markDismissed !== false) markNoticeDismissed();
+  }
+
+  function applySunsetState() {
+    var endScreen = $('#sunsetEndScreen');
+    if (isSunsetExpired()) {
+      document.body.classList.add('is-sunset-closed');
+      var bannerEl = $('#sunsetBanner');
+      if (bannerEl) bannerEl.classList.add('hidden');
+      var modalEl = $('#sunsetModal');
+      if (modalEl) modalEl.classList.add('hidden');
+      document.body.classList.remove('modal-open');
+      if (endScreen) endScreen.classList.remove('hidden');
+      try { document.title = '운영 종료 — StudyPlan by 10802김동윤'; } catch (e) {}
+      return true;
+    }
+    if (endScreen) endScreen.classList.add('hidden');
+    if (!isNoticeDismissed()) openSunsetModal();
+    return false;
+  }
+
+  function bindSunsetNotice() {
+    var moreBtn = $('#sunsetMoreBtn');
+    if (moreBtn) moreBtn.addEventListener('click', openSunsetModal);
+
+    var modal = $('#sunsetModal');
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeSunsetModal(true);
+      });
+    }
+    var okBtn = $('#sunsetOkBtn');
+    if (okBtn) okBtn.addEventListener('click', function () { closeSunsetModal(true); });
+    var closeBtn = $('#sunsetCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', function () { closeSunsetModal(true); });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeSunsetModal(true);
+    });
+  }
+
   function setDefaultFormDates() {
     var today = todayStr();
     var s = $('#planStartDate');
@@ -1897,7 +1969,9 @@
     setDefaultFormDates();
     renderExcludeChips();
     bindEvents();
+    bindSunsetNotice();
     renderAll();
+    applySunsetState();
     try {
       console.info('%cStudyPlan %c고등학생 공부 계획 플래너 · 제작자 10802김동윤', 'font-weight:800;color:#7c5cff;font-size:13px', 'color:#8f99b8;font-size:12px');
     } catch (e) {}
@@ -1906,6 +1980,9 @@
   /* ---------- 테스트/외부 공개 API ---------- */
   root.StudyPlan = {
     STORAGE_KEY: STORAGE_KEY,
+    SUNSET_AT: SUNSET_AT,
+    NOTICE_DISMISSED_KEY: NOTICE_DISMISSED_KEY,
+    isSunsetExpired: isSunsetExpired,
     WEEKDAYS: WEEKDAYS,
     UNITS: UNITS,
     ALL_DAYS: ALL_DAYS,
